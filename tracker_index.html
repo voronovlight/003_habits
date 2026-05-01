@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Трекер привычек 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {margin:0;font-family:Arial;background:linear-gradient(135deg,#1b1028,#311126);color:white;padding:20px;}
+.card {background:rgba(255,255,255,0.1);padding:15px;border-radius:15px;margin-bottom:15px;}
+.habit {display:flex;gap:10px;margin-bottom:8px;}
+button {padding:10px;border:none;border-radius:10px;cursor:pointer;margin-right:10px;}
+</style>
+</head>
+<body>
+<h1>Трекер привычек</h1>
+<div class="card">Дата: <input type="date" id="date"></div>
+<div class="card">Очки: <span id="score">0</span></div>
+<div id="habits"></div>
+<button onclick="markAll()">Все</button>
+<button onclick="resetDay()">Очистить</button>
+<canvas id="chart"></canvas>
+<script>
+const sections = [
+["Утро",["Встал в 6:30–7:00","1 час без телефона"]],
+["Еда",["Просто завтрак","Есть овощи минимум 1 раз","Без сладкого после 13:00","Без кофе после 17:00","Не есть после 21:00"]],
+["Дисциплина",["Холодный душ","100 отжиманий","10 минут медитации","1 страница чтения","Instagram по работе","Минимум 10 минут на контент"]],
+["Контент",["1 сторис каждый день"]],
+["Цели",["Действие к 12 книгам"]],
+["Экономия",["Без эмоциональных трат","Не ходить в кальянную одному"]]
+];
+const habitsDiv=document.getElementById("habits");
+const scoreEl=document.getElementById("score");
+const dateInput=document.getElementById("date");
+dateInput.value=new Date().toISOString().slice(0,10);
+function key(){return "tracker-"+dateInput.value;}
+function load(){
+const data=JSON.parse(localStorage.getItem(key())||"{}");
+habitsDiv.innerHTML="";let score=0;
+sections.forEach((sec,sIndex)=>{
+const div=document.createElement("div");
+div.className="card";div.innerHTML="<h3>"+sec[0]+"</h3>";
+sec[1].forEach((h,i)=>{
+const id=sIndex+"-"+i;const checked=data[id]||false;
+if(checked) score++;
+const row=document.createElement("div");
+row.className="habit";
+row.innerHTML=`<input type="checkbox" ${checked?"checked":""} onchange="toggle('${id}',this.checked)"><span>${h}</span>`;
+div.appendChild(row);
+});
+habitsDiv.appendChild(div);
+});
+scoreEl.innerText=score;updateChart(score);
+}
+function toggle(id,val){
+const data=JSON.parse(localStorage.getItem(key())||"{}");
+data[id]=val;localStorage.setItem(key(),JSON.stringify(data));load();
+}
+function markAll(){
+const data={};
+sections.forEach((s,sI)=>{s[1].forEach((_,i)=>{data[sI+"-"+i]=true;});});
+localStorage.setItem(key(),JSON.stringify(data));load();
+}
+function resetDay(){localStorage.removeItem(key());load();}
+let chart;
+function updateChart(score){
+let hist=JSON.parse(localStorage.getItem("hist")||"[]");
+hist.push(score);if(hist.length>30) hist.shift();
+localStorage.setItem("hist",JSON.stringify(hist));
+if(chart) chart.destroy();
+chart=new Chart(document.getElementById("chart"),{type:"line",data:{labels:hist.map((_,i)=>i+1),datasets:[{label:"Очки",data:hist}]}})
+}
+dateInput.onchange=load;
+load();
+</script>
+</body>
+</html>
